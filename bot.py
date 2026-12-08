@@ -13,7 +13,7 @@ TOKEN = os.getenv("BOT_TOKEN")  # @BotFather bergan token
 SKIP = "Yo‘q"
 # (kalit, savol, "Yo‘q" tugmasi bormi)
 QUESTIONS = [
-    ("fio",         "Familiya, ism va otangizning ismini yozing:\n(masalan: Sobitov Aziz Sobitxon)", False),
+    ("fio",         "Familiya, ism va otangizning ismini yozing:\n(masalan: Sobitov Aziz Sobitxon o'g'li)", False),
     ("birth_date",  "Tug‘ilgan sana (masalan: 06.06.2006 yil):", False),
     ("birth_place", "Tug‘ilgan joyi (masalan: Toshkent viloyati, Angren shahri):", False),
     ("nationality", "Millatingiz:", False),
