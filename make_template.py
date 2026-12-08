@@ -40,7 +40,7 @@ set_text(P[3],  "{{birth_date}}\t{{birth_place}}", keep_run=0)
 set_text(P[5],  "{{nationality}}\t{{party}}", keep_run=0)
 set_text(P[7],  "{{education}}\t{{university}}", keep_run=0)
 set_text(P[9],  "{{speciality}}", keep_run=0)
-set_text(P[10], "{{license}}", bold_prefix=" Prava: ", keep_run=2)
+set_text(P[10], "{{license}}", bold_prefix="Prava: ", keep_run=2)
 set_text(P[12], "{{degree}}\t{{title}}", keep_run=0)
 # chet tillari / harbiy unvon: tab bilan tekislaymiz
 set_text(P[13], "Harbiy (maxsus) unvoni:", bold_prefix="Qaysi chet tillarini biladi:\t", keep_run=0)
