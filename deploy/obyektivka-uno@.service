@@ -1,0 +1,31 @@
+[Unit]
+Description=Obyektivka LibreOffice UNO worker %i
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=obyektivka-renderer
+Group=obyektivka
+RuntimeDirectory=obyektivka-uno-%i
+RuntimeDirectoryMode=0750
+Environment=HOME=/run/obyektivka-uno-%i
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 /opt/obyektivka/rust-current/uno_worker.py /run/obyektivka-uno-%i/renderer.sock --warmup /opt/obyektivka/rust-current/warmup.docx
+Restart=always
+RestartSec=1s
+TimeoutStartSec=45s
+TimeoutStopSec=10s
+WatchdogSec=65s
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+MemoryHigh=512M
+MemoryMax=768M
+
+[Install]
+WantedBy=multi-user.target

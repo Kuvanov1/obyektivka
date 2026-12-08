@@ -1,9 +1,9 @@
-import asyncio, logging, os, tempfile, shutil
+import asyncio, logging, os, re, tempfile
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.fsm.storage.memory import MemoryStorage, SimpleEventIsolation
 from aiogram.types import (Message, FSInputFile, ReplyKeyboardMarkup, KeyboardButton,
                            ReplyKeyboardRemove)
 from generator import build_docx, docx_to_pdf
@@ -77,9 +77,7 @@ async def got_q(m: Message, state: FSMContext):
 
 @router.message(F_.photo, F.photo)
 async def got_photo(m: Message, state: FSMContext):
-    path = os.path.join(tempfile.gettempdir(), f"photo_{m.from_user.id}.jpg")
-    await m.bot.download(m.photo[-1], destination=path)
-    await state.update_data(photo=path)
+    await state.update_data(photo_file_id=m.photo[-1].file_id)
     await state.set_state(F_.work)
     await m.answer("Mehnat faoliyati. Har bir ish joyini alohida xabar qilib yozing:\n"
                    "<i>2022 - 2024 yy. — «Kompaniya» MChJ — Dasturchi</i>\n\n"
@@ -131,21 +129,32 @@ async def more(m: Message, state: FSMContext):
     await m.answer("⏳ Hujjat tayyorlanmoqda...", reply_markup=ReplyKeyboardRemove())
     d = await state.get_data()
     data = dict(d["vals"]); data["work"] = d["work"]; data["relatives"] = d["relatives"]
-    work_dir = tempfile.mkdtemp(prefix="obj_")
     try:
-        base = "_".join(data["fio"].split()[:2])
-        docx_path = os.path.join(work_dir, f"{base}_Obyektivka.docx")
-        loop = asyncio.get_running_loop()
-        await loop.run_in_executor(None, build_docx, data, d.get("photo"), docx_path)
-        pdf_path = await loop.run_in_executor(None, docx_to_pdf, docx_path)
-        await m.answer_document(FSInputFile(docx_path), caption="📄 Word variant")
-        await m.answer_document(FSInputFile(pdf_path), caption="📕 PDF variant\n\nYangi hujjat uchun /new")
+        with tempfile.TemporaryDirectory(prefix="obj_") as work_dir:
+            photo_path = None
+            if d.get("photo_file_id"):
+                photo_path = os.path.join(work_dir, "photo.jpg")
+                await m.bot.download(d["photo_file_id"], destination=photo_path)
+            base = "_".join(data["fio"].split()[:2])
+            base = re.sub(r"[/\\\x00-\x1f\x7f]", "_", base)
+            base = base.encode("utf-8")[:200].decode("utf-8", errors="ignore")
+            display_stem = f"{base}_Obyektivka" if base else "Obyektivka"
+            docx_path = os.path.join(work_dir, "Obyektivka.docx")
+            loop = asyncio.get_running_loop()
+            await loop.run_in_executor(None, build_docx, data, photo_path, docx_path)
+            await m.answer_document(
+                FSInputFile(docx_path, filename=f"{display_stem}.docx"),
+                caption="📄 Word variant",
+            )
+            pdf_path = await loop.run_in_executor(None, docx_to_pdf, docx_path)
+            await m.answer_document(
+                FSInputFile(pdf_path, filename=f"{display_stem}.pdf"),
+                caption="📕 PDF variant\n\nYangi hujjat uchun /new",
+            )
     except Exception:
         logging.exception("generate failed")
         await m.answer("Kechirasiz, hujjat yaratishda xatolik bo‘ldi. /new orqali qayta urinib ko‘ring.")
     finally:
-        shutil.rmtree(work_dir, ignore_errors=True)
-        if d.get("photo") and os.path.exists(d["photo"]): os.remove(d["photo"])
         await state.clear()
 
 async def main():
@@ -153,7 +162,8 @@ async def main():
     if not TOKEN:
         raise SystemExit("BOT_TOKEN o‘rnatilmagan: export BOT_TOKEN=123:ABC...")
     bot = Bot(TOKEN)
-    dp = Dispatcher(storage=MemoryStorage()); dp.include_router(router)
+    dp = Dispatcher(storage=MemoryStorage(), events_isolation=SimpleEventIsolation())
+    dp.include_router(router)
     await dp.start_polling(bot)
 
 if __name__ == "__main__":
